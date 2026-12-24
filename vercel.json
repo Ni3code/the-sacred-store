@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build && npm test",
+  "outputDirectory": "dist/client",
+  "git": {
+    "deploymentEnabled": { "main": false, "production": false }
+  },
+  "rewrites": [
+    { "source": "/account", "destination": "/index.html" },
+    { "source": "/collections/:path*", "destination": "/index.html" },
+    { "source": "/products/:path*", "destination": "/index.html" },
+    { "source": "/pages/:path*", "destination": "/index.html" },
+    { "source": "/design-system/:path*", "destination": "/index.html" },
+    { "source": "/payment/:path*", "destination": "/index.html" },
+    { "source": "/receipt/:path*", "destination": "/index.html" }
+  ]
+}

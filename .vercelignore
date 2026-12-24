@@ -1,0 +1,15 @@
+.env*
+*.db*
+*.sqlite*
+*.pem
+*.key
+*.log
+node_modules/
+dist/
+artifacts/
+original sacred website/
+public/reference/
+public/palette-qa.html
+palette-*.png
+design-qa.md
+scripts/compose-design-qa.mjs

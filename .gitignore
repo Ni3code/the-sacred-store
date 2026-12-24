@@ -1,0 +1,23 @@
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.db
+*.db-*
+node_modules/
+dist/
+.vercel/
+.DS_Store
+*.log
+*.pem
+*.key
+coverage/
+
+# Local design history and QA exports
+/original sacred website/
+/artifacts/
+/palette-*.png
+/public/reference/
+/public/palette-qa.html
+/design-qa.md
+/scripts/compose-design-qa.mjs

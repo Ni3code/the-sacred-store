@@ -1,0 +1,210 @@
+:root {
+  --font-ui: "DM Sans", Arial, sans-serif;
+  --font-display: "DM Sans", Arial, sans-serif;
+  --font-body: "DM Sans", Arial, sans-serif;
+  --font-mono: "DM Sans", Arial, sans-serif;
+
+  /* Type scale — editorial display, clear commerce, compact utility. */
+  --type-display-xl-size: clamp(2.5rem, 1.5rem + 3vw, 4rem);
+  --type-display-xl-line: 1.1;
+  --type-display-xl-tracking: -.04em;
+  --type-display-lg-size: clamp(2.25rem, 1.25rem + 3vw, 3.5rem);
+  --type-display-lg-line: 1.1;
+  --type-display-lg-tracking: -.04em;
+  --type-heading-lg-size: clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem);
+  --type-heading-lg-line: 1.1;
+  --type-heading-lg-tracking: -.03em;
+  --type-heading-md-size: clamp(1.375rem, 1.25rem + .3vw, 1.5rem);
+  --type-heading-md-line: 1.2;
+  --type-heading-md-tracking: -.02em;
+  --type-body-lg-size: clamp(1rem, .875rem + .3vw, 1.125rem);
+  --type-body-lg-line: 1.5;
+  --type-body-lg-tracking: normal;
+  --type-body-size: 1rem;
+  --type-body-line: 1.5;
+  --type-body-tracking: normal;
+  --type-body-md-size: .875rem;
+  --type-body-md-line: 1.5;
+  --type-body-md-tracking: normal;
+  --type-label-size: .875rem;
+  --type-label-line: 1.2;
+  --type-label-tracking: normal;
+  --type-caption-size: .75rem;
+  --type-caption-line: 1.5;
+  --type-caption-tracking: normal;
+  --type-micro-size: .625rem;
+  --type-micro-line: 1.2;
+  --type-micro-tracking: normal;
+
+  /* Neutral foundation — warm parchment through soft black. */
+  --neutral-0: #ffffff;
+  --neutral-25: #fdfcf9;
+  --neutral-50: #faf9f6;
+  --neutral-100: #f4f0e8;
+  --neutral-200: #e6dfd4;
+  --neutral-300: #cfc5b8;
+  --neutral-400: #a79d91;
+  --neutral-500: #756e66;
+  --neutral-600: #58524c;
+  --neutral-700: #3b3733;
+  --neutral-800: #262320;
+  --neutral-900: #171513;
+  --neutral-950: #0f0e0d;
+
+  /* Royal blue scale. Use 700 for primary actions and 800 for hover. */
+  --accent-25: #f8faff;
+  --accent-50: #edf5ff;
+  --accent-100: #d0e2ff;
+  --accent-200: #a6c8ff;
+  --accent-300: #78a9ff;
+  --accent-400: #4589ff;
+  --accent-500: #0f62fe;
+  --accent-600: #0043ce;
+  --accent-700: #002d9c;
+  --accent-800: #001d6c;
+  --accent-900: #001141;
+  --accent-950: #000b29;
+
+  /* Secondary: Merlot Velvet. */
+  --secondary-25: #fdfafb;
+  --secondary-50: #fbf5f6;
+  --secondary-100: #f4e8ea;
+  --secondary-200: #e8cfd5;
+  --secondary-300: #d5aab4;
+  --secondary-400: #b87889;
+  --secondary-500: #975267;
+  --secondary-600: #7a3a50;
+  --secondary-700: #622c40;
+  --secondary-800: #4e2534;
+  --secondary-900: #341922;
+  --secondary-950: #210e15;
+
+  /* Four semantic families. These communicate state, never decoration. */
+  --success-25: #f8fbf8;
+  --success-50: #f1f6f2;
+  --success-100: #dce9df;
+  --success-200: #bfd3c4;
+  --success-300: #92b09a;
+  --success-400: #70927a;
+  --success-500: #557a60;
+  --success-600: #45664f;
+  --success-700: #385441;
+  --success-800: #2d4435;
+  --success-900: #223529;
+  --success-950: #132018;
+
+  --warning-25: #fdfbf7;
+  --warning-50: #faf5ec;
+  --warning-100: #f1e3ca;
+  --warning-200: #e5cc9f;
+  --warning-300: #d2ad76;
+  --warning-400: #bb9255;
+  --warning-500: #a4773e;
+  --warning-600: #8d642f;
+  --warning-700: #755126;
+  --warning-800: #5e411e;
+  --warning-900: #493217;
+  --warning-950: #2b1c0c;
+
+  --error-25: #fef8f8;
+  --error-50: #fbf1f2;
+  --error-100: #f3dadd;
+  --error-200: #e4b9be;
+  --error-300: #cf9198;
+  --error-400: #b66f78;
+  --error-500: #98505a;
+  --error-600: #833e49;
+  --error-700: #6e343d;
+  --error-800: #592a31;
+  --error-900: #431f25;
+  --error-950: #291116;
+
+  --info-25: #f8fafb;
+  --info-50: #f1f5f7;
+  --info-100: #dce7eb;
+  --info-200: #bed1d8;
+  --info-300: #94b0bb;
+  --info-400: #7596a3;
+  --info-500: #5e7e8b;
+  --info-600: #4d6975;
+  --info-700: #405b66;
+  --info-800: #334952;
+  --info-900: #273a42;
+  --info-950: #16242a;
+
+  /* Semantic aliases — components consume these, not raw scale values. */
+  --ink: var(--neutral-900);
+  --paper: var(--neutral-50);
+  --white: var(--neutral-50);
+  --surface: var(--neutral-50);
+  --surface-soft: var(--neutral-50);
+  --chrome-surface: var(--neutral-50);
+  --sticky-surface: var(--neutral-100);
+  --collection-toolbar-surface: var(--neutral-50);
+  --surface-inverse: var(--neutral-950);
+  --announcement-surface: var(--action);
+  --footer-surface: var(--neutral-100);
+  --footer-wordmark-color: var(--neutral-200);
+  --footer-text: var(--ink);
+  --muted: var(--neutral-500);
+  --line: rgba(23, 21, 19, 0.16);
+  --field-border: color-mix(in srgb, var(--neutral-400) 65%, var(--neutral-500));
+  --field-readonly-surface: var(--neutral-100);
+  --tab-active-surface: var(--neutral-100);
+  --control-selected-border: color-mix(in srgb, var(--action) 24%, transparent);
+  --line-inverse: rgba(250, 249, 246, 0.18);
+  --accent: var(--accent-700);
+  --action: var(--accent-700);
+  --action-hover: var(--accent-800);
+  --focus-ring: var(--accent-700);
+  --category-surface: var(--neutral-100);
+  --accent-soft: var(--accent-50);
+  --secondary: var(--secondary-700);
+  --secondary-soft: var(--secondary-100);
+  --success: var(--success-700);
+  --success-surface: var(--success-100);
+  --warning: var(--warning-700);
+  --error: var(--error-700);
+  --deadline-text: #b42318; /* Clear functional red for voting deadlines. */
+  --info: var(--info-700);
+  --header-h: 56px;
+  --notice-h: 32px;
+  --header-pad-inline: 24px;
+  --header-logo-w: 156px;
+  --nav-link-gap: 26px;
+  --mega-menu-h: 472px;
+  --page-gutter: 18px;
+  --radius-pill: 999px;
+  --ease: cubic-bezier(.22,.8,.25,1);
+  --duration-fast: 160ms;
+  --duration-normal: 240ms;
+
+  /* Elevation — use borders before shadows and keep depth warm. */
+  --elevation-0: none;
+  --elevation-1: 0 2px 10px rgba(15,14,13,.07);
+  --elevation-2: 0 8px 24px rgba(15,14,13,.10);
+  --elevation-3: 0 16px 42px rgba(15,14,13,.13);
+  --elevation-4: 0 24px 72px rgba(15,14,13,.17);
+  --shadow: var(--elevation-4);
+
+  /* Shared spacing — a compact 4px base with editorial extensions. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --z-header: 40;
+  --z-overlay: 80;
+  --z-drawer: 90;
+}
+
+@media (min-width: 900px) {
+  :root { --page-gutter: 28px; }
+}
+
