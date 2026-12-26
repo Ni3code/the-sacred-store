@@ -15,6 +15,7 @@ export function ProductCard({ product, onNavigate, onQuickAdd, saved = false, on
   const [variantIndex, setVariantIndex] = useState(0);
   const activeVariant = variants[variantIndex] ?? variants[0];
   const sizes = activeVariant.availableSizes ?? product.availableSizes;
+  const inStock = activeVariant.inStock ?? (sizes.length > 0);
   const images = [activeVariant.image, ...(activeVariant.images ?? product.images ?? [])].filter((image, index, allImages) => allImages.indexOf(image) === index);
   const [imageIndex, setImageIndex] = useState(0);
   const [preferred, setQuickSize] = useState("M");
@@ -29,7 +30,7 @@ export function ProductCard({ product, onNavigate, onQuickAdd, saved = false, on
   };
   const selectedProduct = { ...product, color: activeVariant.name, image: activeVariant.image, selectedVariant: activeVariant.token, size: quickSize };
   return <>
-    <ProductCardLayout className={sizes.length ? "" : "product-card--sold-out"} tone={product.tone} media={<>
+    <ProductCardLayout className={inStock ? "" : "product-card--sold-out"} tone={product.tone} media={<>
       {product.badge && <span className="product-badge">{product.badge}</span>}
       <button className="product-card__image-button" onClick={() => { if (swiped.current) { swiped.current = false; return; } onNavigate(`/products/${product.id}`); }}
         onTouchStart={(event) => { swiped.current = false; touchStart.current = { x:event.touches[0].clientX, y:event.touches[0].clientY }; }}
@@ -48,7 +49,7 @@ export function ProductCard({ product, onNavigate, onQuickAdd, saved = false, on
         <button type="button" className="quick-add__cart" aria-label={`Add ${product.name}, size ${quickSize}, to cart`} title="Add to cart" onClick={() => onQuickAdd(selectedProduct)}><ShoppingBag size={16}/></button>
         <button className="quick-add__submit" onClick={() => onQuickAdd(selectedProduct)}>Buy Now</button>
         <div className="quick-add__sizes" role="group" aria-label="Add a size to cart">{sizes.map((size) => <button type="button" className={quickSize === size ? "is-active" : ""} aria-label={`Add size ${size} to cart`} onClick={() => { setQuickSize(size); onQuickAdd({ ...selectedProduct, size }); }} key={size}>{size}</button>)}</div>
-      </div> : <span className="sold-out-label">Sold out</span>}
+      </div> : <span className="product-card__status">{inStock ? "In stock" : "Sold out"}</span>}
     </>}>
       <div className="product-card__heading">
         <button className="product-card__details" onClick={() => onNavigate(`/products/${product.id}`)}><strong>{product.name}</strong></button>

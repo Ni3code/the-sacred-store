@@ -39,10 +39,12 @@ function Wordmark({ inverse = false, onClick }) {
   </button>;
 }
 
-export function SiteHeader({ collections, route, home, drawer, setDrawer, navigate, cartCount, savedCount, region }) {
+export function SiteHeader({ features, collections, route, home, setDrawer, navigate, cartCount, savedCount, region }) {
   const [menuAudience, setMenuAudience] = useState("women");
   const [megaMenuDismissed, setMegaMenuDismissed] = useState(false);
   const groups = navGroups(collections);
+  const feature = features[menuAudience];
+  const comingSoon = menuAudience === "kids" && !feature;
   const market = marketForRegion(region);
   const regionCode = market.code === "GB" ? "UK" : market.code;
 
@@ -85,9 +87,9 @@ export function SiteHeader({ collections, route, home, drawer, setDrawer, naviga
             {links.map(({ label, path }) => <button key={path} onClick={() => navigateFromHeader(path)}>{label}</button>)}
           </div>)}
         </div>
-        <button className="mega-menu__feature" onClick={() => navigateFromHeader(`/collections/${menuAudience}`)} aria-label={menuAudience === "kids" ? "Explore the upcoming kids collection" : `Shop ${menuAudience}'s designs`}>
-          {menuAudience !== "kids" && <img src={menuAudience === "men" ? "/assets/pangaia/category-tshirts.jpg" : "/assets/pangaia/category-activewear.jpg"} alt={`The Sacred ${menuAudience}'s edit`}/>}
-          <span>{menuAudience === "kids" ? "A little something is on its way" : "Explore the collection"} <Icon name="arrow" size={16}/></span>
+        <button className="mega-menu__feature" onClick={() => navigateFromHeader(`/collections/${menuAudience}`)} aria-label={comingSoon ? "Kids coming soon" : "Explore " + menuAudience + " collection"}>
+          {feature && <img src={feature.image} alt={feature.name}/>}
+          <span>{comingSoon ? "Coming soon" : "Explore the collection"} <Icon name="arrow" size={16}/></span>
         </button>
       </div>
     </header>
@@ -109,7 +111,7 @@ export function SiteFooter({ collections, navigate, openRegion, region }) {
   </footer>;
 }
 
-export function GlobalDrawers({ commerce, account, drawer, setDrawer, navigate, cart, updateCart, savedItems, toggleSaved, setProfile, region, setRegion }) {
+export function GlobalDrawers({ feature, commerce, account, drawer, setDrawer, navigate, cart, updateCart, savedItems, toggleSaved, setProfile, region, setRegion }) {
   const close = () => setDrawer(null);
   const market = marketForRegion(region);
   const groups = navGroups(commerce.collections);
@@ -126,7 +128,10 @@ export function GlobalDrawers({ commerce, account, drawer, setDrawer, navigate, 
         </details>)}
         <button className="mobile-nav__community" onClick={() => { close(); navigate("/pages/community"); }}>Join community <Icon name="arrow" size={15}/></button>
       </div>
-      <button className="drawer-feature" onClick={() => { close(); navigate("/collections/all"); }}><img src="/assets/pangaia/category-activewear.jpg" alt="The Sacred collection"/><span>Explore the collection <Icon name="arrow" size={15}/></span></button>
+      {feature && <button className="drawer-feature" onClick={() => { close(); navigate("/collections/all"); }}>
+        <img src={feature.image} alt={feature.name}/>
+        <span>Explore the collection <Icon name="arrow" size={15}/></span>
+      </button>}
     </Drawer>
     {showGlobalSearch && <Drawer open={drawer === "search"} side="right" title="Search" onClose={close} wide>
       <div className="search-panel"><label><Icon name="search"/><input autoFocus={drawer === "search"} placeholder="What are you looking for?"/></label><p>Popular searches</p>{["Heavyweight T-shirts", "Story editions", "Washed black", "Natural white"].map(x => <button key={x} onClick={() => { close(); navigate("/collections/all"); }}>{x}<Icon name="arrow" size={15}/></button>)}</div>
@@ -136,7 +141,7 @@ export function GlobalDrawers({ commerce, account, drawer, setDrawer, navigate, 
       <div className="country-list">{countries.map((country) => <button key={country} className={region === country ? "selected" : ""} onClick={() => { setRegion(country); close(); }}>{country}<span>{region === country ? "✓" : ""}</span></button>)}</div>
     </Drawer>
     <Drawer open={drawer === "wishlist"} side="right" title={`Wishlist (${savedItems.length})`} onClose={close}>
-      {savedItems.length === 0 ? <div className="empty-cart"><Icon name="bookmark" size={38}/><h3>Your wishlist is empty</h3><p>Bookmark a T-shirt to save it here.</p><button className="block-button" onClick={() => { close(); navigate("/collections/all"); }}>Explore the collection</button></div> : <div className="saved-lines">{savedItems.map((item) => <article key={item.id}><button className={`saved-thumb tone-${item.tone}`} onClick={() => { close(); navigate(`/products/${item.id}`); }}><img src={item.image} alt=""/></button><div><strong>{item.name}</strong><span>{item.price == null ? "Sold out" : market.format(unitPrice(item, market))}</span><button onClick={() => { close(); navigate(`/products/${item.id}`); }}>View item</button><button className="saved-remove" onClick={() => toggleSaved(item.id)}>Remove</button></div></article>)}</div>}
+      {savedItems.length === 0 ? <div className="empty-cart"><Icon name="bookmark" size={38}/><h3>Your wishlist is empty</h3><p>Bookmark a T-shirt to save it here.</p><button className="block-button" onClick={() => { close(); navigate("/collections/all"); }}>Explore the collection</button></div> : <div className="saved-lines">{savedItems.map((item) => <article key={item.id}><button className={`saved-thumb tone-${item.tone}`} onClick={() => { close(); navigate(`/products/${item.id}`); }}><img src={item.image} alt=""/></button><div><strong>{item.name}</strong><span>{item.price == null ? item.availability : market.format(unitPrice(item, market))}</span><button onClick={() => { close(); navigate(`/products/${item.id}`); }}>View item</button><button className="saved-remove" onClick={() => toggleSaved(item.id)}>Remove</button></div></article>)}</div>}
     </Drawer>
     <Drawer open={drawer === "checkout"} side="right" title="Checkout" onClose={close}>
       {(drawer === "checkout" || drawer === "cart") && cart.length > 0 &&

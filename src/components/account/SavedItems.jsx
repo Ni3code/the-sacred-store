@@ -21,7 +21,7 @@ function SavedProduct({ product, navigate, toggleSaved, addToCart }) {
       event.preventDefault();
       addToCart({ ...product, image: variant.image, color: variant.name, selectedVariant: variant.token, size });
     }}>
-      {!sizes.length || product.availability === "Sold out" ? <span>Sold out</span> : <>
+      {!sizes.length || product.availability === "Sold out" ? <span>{variant.inStock ? "Unavailable in this region" : "Sold out"}</span> : <>
         <select aria-label={"Size for " + product.name} required value={size} onChange={event => setSize(event.target.value)}>
           <option disabled value="">Size</option>
           {sizes.map(value => <option key={value}>{value}</option>)}

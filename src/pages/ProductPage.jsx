@@ -24,6 +24,7 @@ function ProductDetails({ product, products, navigate, addToCart, savedIds, togg
     ...(activeVariant.images ?? product.images ?? [product.image]),
   ].filter((image, imageIndex, images) => images.indexOf(image) === imageIndex);
   const sizes = activeVariant.availableSizes ?? product.availableSizes;
+  const unpricedStock = activeVariant.inStock && product.price == null;
   const allSizes = activeVariant.choices?.map(choice => choice.size) || sizes;
   const [preferred, setSize] = useState("M");
   const size = sizes.includes(preferred) ? preferred : sizes[0];
@@ -43,12 +44,12 @@ function ProductDetails({ product, products, navigate, addToCart, savedIds, togg
         <div className="variant-block"><p>Colour: {activeVariant.name}</p><div className="swatches" role="group" aria-label="Choose colour">{product.variants?.map((variant, index) => <button type="button" style={variant.choices ? { backgroundColor: variant.swatch || variant.name } : undefined} className={`product-card__swatch product-card__swatch--${variant.token} ${index === variantIndex ? "is-active" : ""}`} aria-label={variant.name} aria-pressed={index === variantIndex} onClick={() => setVariantIndex(index)} key={variant.token}/>)}</div></div>
         <div className="size-head"><span>Size</span></div>
         <div className="size-grid">{allSizes.map(x => <button disabled={!sizes.includes(x)} className={size===x ? "active" : ""} onClick={()=>setSize(x)} key={x}>{x}</button>)}</div>
-        {size ? <button className="add-button" onClick={()=>addToCart({...product,size,color:activeVariant.name,image:activeVariant.image,selectedVariant:activeVariant.token})}>Buy Now <span><MarketPrice product={product} variant={activeVariant} size={size}/></span></button> : <button className="add-button" disabled>Sold out</button>}
+        {size ? <button className="add-button" onClick={()=>addToCart({...product,size,color:activeVariant.name,image:activeVariant.image,selectedVariant:activeVariant.token})}>Buy Now <span><MarketPrice product={product} variant={activeVariant} size={size}/></span></button> : <button className="add-button" disabled>{unpricedStock ? "Unavailable in this region" : "Sold out"}</button>}
         {product.concept && <p className="fit-note">Design preview. Images are digital mockups.</p>}
         {product.fit && <Accordion title="Size & fit" defaultOpen><p>{product.fit}</p></Accordion>}
         {product.composition && <Accordion title="Materials"><p>{product.composition}</p></Accordion>}
         {product.care && <Accordion title="Care"><p>{product.care}</p></Accordion>}
-        <Accordion title="Delivery & returns">{!size && <p>This colour is currently sold out. Delivery is unavailable.</p>}<button className="text-button" onClick={() => navigate("/pages/terms")}>Store terms and policies</button></Accordion>
+        <Accordion title="Delivery & returns">{!size && <p>{unpricedStock ? "This design is in stock but isn’t available for delivery to this country." : "This colour is currently sold out. Delivery is unavailable."}</p>}<button className="text-button" onClick={() => navigate("/pages/terms")}>Store terms and policies</button></Accordion>
         <Reviews productId={product.id}/>
       </div>
     </section>

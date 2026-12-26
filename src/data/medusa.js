@@ -3,10 +3,10 @@ export function toProduct(record, currency) {
   const options = new Map(record.options.map(o => [o.id, o.title.trim().toLowerCase()]));
   const images = [...(record.images || [])].sort((a,b) => (a.rank ?? 0) - (b.rank ?? 0)).map(i => i.url).filter(Boolean);
   const details = record.metadata || {};
-  // Published, sold-out concepts can be browsed before regional pricing is set.
+  // Show published designs before local pricing is set, but never sell unpriced sizes.
   const preview = details.concept === true && record.variants.every(variant =>
     variant.calculated_price == null && variant.manage_inventory === true &&
-    !variant.allow_backorder && variant.inventory_quantity === 0);
+    !variant.allow_backorder && Number.isFinite(variant.inventory_quantity));
   const groups = new Map();
   for (const variant of record.variants) {
     const price = variant.calculated_price;
@@ -23,11 +23,13 @@ export function toProduct(record, currency) {
       token: variant.id, choices: [], availableSizes: [],
     });
     const group = groups.get(name);
-    const available = variant.manage_inventory === false || variant.allow_backorder || variant.inventory_quantity > 0;
+    const stocked = variant.manage_inventory === false || variant.allow_backorder === true || variant.inventory_quantity > 0;
+    group.inStock = Boolean(group.inStock || stocked);
+    const available = !preview && stocked;
     group.choices.push({ id: variant.id, size, price: price?.calculated_amount ?? null, available });
     if (available) group.availableSizes.push(size);
   }
-  const variants = [...groups.values()].sort((a,b) => Number(!a.availableSizes.length) - Number(!b.availableSizes.length));
+  const variants = [...groups.values()].sort((a,b) => Number(b.inStock) - Number(a.inStock));
   if (!variants.length) return null;
   const sizeOrder = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
   for (const variant of variants) {
@@ -45,7 +47,7 @@ export function toProduct(record, currency) {
     collectionHandle: record.collection?.handle || "",
     audiences: record.categories?.map(c => c.handle) ?? [],
     tone: "paper", color: first.name, image: first.image, images: first.images,
-    variants, availableSizes, availability: availableSizes.length ? "In stock" : "Sold out",
+    variants, availableSizes, availability: first.inStock ? "In stock" : "Sold out",
     price: variantPrice(first, "M"),
   };
 }

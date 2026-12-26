@@ -1,6 +1,7 @@
 import { Activity, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { SiteFooter, SiteHeader, GlobalDrawers } from "./components/layout/SiteChrome";
+import { menuFeatures } from "./data/catalog";
 import { HomePage } from "./pages/HomePage";
 import { CollectionPage } from "./pages/CollectionPage";
 import { ProductPage } from "./pages/ProductPage";
@@ -64,6 +65,7 @@ export function App() {
   const commerce = useMedusa(marketForRegion(region));
   const cart = commerce.lines;
   const catalog = commerce.products;
+  const features = useMemo(() => menuFeatures(catalog), [catalog]);
   const [savedIds, setSavedIds] = useState(readSavedItems);
   const [communityMember] = useState(readCommunityMembership);
 
@@ -149,13 +151,13 @@ export function App() {
   if (route.startsWith("/payment/")) page = <PaymentResult key={route} id={route.split("/")[2]} navigate={navigate}/>;
 
   return <MarketContext.Provider value={marketForRegion(region)}><div className="app-shell">
-    <SiteHeader route={route} collections={commerce.collections} home={isHome} drawer={drawer} setDrawer={setDrawer} navigate={navigate} cartCount={cartCount} savedCount={savedItems.length} region={region}/>
+    <SiteHeader features={features} route={route} collections={commerce.collections} home={isHome} drawer={drawer} setDrawer={setDrawer} navigate={navigate} cartCount={cartCount} savedCount={savedItems.length} region={region}/>
     {wishlist.error && <p role="alert" className="wishlist-error">{wishlist.error} <button onClick={wishlist.refresh}>Refresh wishlist</button></p>}
     <Activity mode={viewingAccount ? "hidden" : "visible"}>{page}</Activity>
     {viewingAccount && <AccountPage account={account} setAccount={setAccount} savedItems={savedItems}
       cartCount={cartCount} onOpenCart={() => setDrawer("cart")}
       toggleSaved={toggleSaved} navigate={navigate} addToCart={addToCart} openRegion={() => setDrawer("country")} onClearProfile={clearProfile}/>}
     <SiteFooter collections={commerce.collections} navigate={navigate} openRegion={() => setDrawer("country")} region={region}/>
-    <GlobalDrawers commerce={commerce} account={account} drawer={drawer} setDrawer={setDrawer} navigate={navigate} cart={cart} updateCart={updateCart} savedItems={savedItems} toggleSaved={toggleSaved} setProfile={setAccount} region={region} setRegion={setRegion}/>
+    <GlobalDrawers feature={features.all} commerce={commerce} account={account} drawer={drawer} setDrawer={setDrawer} navigate={navigate} cart={cart} updateCart={updateCart} savedItems={savedItems} toggleSaved={toggleSaved} setProfile={setAccount} region={region} setRegion={setRegion}/>
   </div></MarketContext.Provider>;
 }

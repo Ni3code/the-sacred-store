@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { navGroups, productsForCollection } from "../src/data/catalog.js";
+import { menuFeatures, navGroups, productsForCollection } from "../src/data/catalog.js";
 import { storeClient, selectedId, toLines, toProduct, variantPrice } from "../src/data/medusa.js";
 import { markets, unitPrice } from "../src/data/markets.js";
 
@@ -123,9 +123,28 @@ test("Sold-out concepts remain visible without a regional price and cannot be pu
   assert.deepEqual(preview.variants[0].availableSizes, []);
   assert.equal(selectedId({ ...preview, selectedVariant: "v", size: "M" }), undefined);
   assert.equal(toProduct({ ...design, metadata: {} }, "GBP"), null);
-  for (const change of [{inventory_quantity: 1}, {allow_backorder: true}, {manage_inventory: false}]) {
+  const stocked = toProduct({ ...design, variants: [{ ...variant, inventory_quantity: 1 }] }, "GBP");
+  assert.equal(stocked.availability, "In stock");
+  assert.equal(stocked.variants[0].inStock, true);
+  assert.equal(stocked.price, null);
+  assert.deepEqual(stocked.availableSizes, []);
+  assert.equal(selectedId({ ...stocked, selectedVariant: "v", size: "M" }), undefined);
+  for (const change of [{allow_backorder: true}, {manage_inventory: false}]) {
     assert.equal(toProduct({ ...design, variants: [{ ...variant, ...change }] }, "GBP"), null);
   }
   const priced = toProduct(record, "INR");
   assert.deepEqual(productsForCollection([preview, priced], "all").map(p => p.availability), ["Sold out", "In stock"]);
+});
+
+test("Menu photos prefer different in-stock designs and respect audience assignments", () => {
+  const design = { audiences: ["women", "men"], availability: "In stock" };
+  const features = menuFeatures([
+    { ...design, availability: "Sold out", image: "old" },
+    { ...design, image: "one" }, { ...design, image: "two" }, { ...design, image: "three" },
+  ]);
+  assert.equal(features.kids, undefined);
+  assert.deepEqual(new Set([features.men.image, features.women.image, features.all.image]), new Set(["one", "two", "three"]));
+  assert.deepEqual(menuFeatures([]), {});
+  const women = { audiences: ["women"], image: "women-only", availability: "Sold out" };
+  assert.deepEqual(menuFeatures([women]), { women, all: women });
 });

@@ -20,11 +20,27 @@ export const collectionViews = {
   all: { title: "Shop all T-shirts", description: "Explore our T-shirts in considered materials and relaxed silhouettes. Find a design that feels like you." },
   women: { title: "Women's T-shirts", description: "Explore our women's T-shirt edit. Relaxed shapes, everyday essentials and designs with a story to tell." },
   men: { title: "Men's T-shirts", description: "Discover our men's T-shirt edit. Considered fabrics, easy silhouettes and stories made to be worn." },
-  kids: { title: "Kids' T-shirts", description: "Everyday T-shirts for little ones. Explore our white tee edit, made for their next adventure." },
+  kids: { title: "Kids' T-shirts", emptyMessage: "Coming soon" },
 };
 
 export function productsForCollection(products, key) {
   if (key === "home" || key === "all") return products;
   if (["women", "men", "kids"].includes(key)) return products.filter(p => p.audiences.includes(key));
   return products.filter(p => p.collectionHandle === key);
+}
+
+export function menuFeatures(products) {
+  const features = {};
+  const usedImages = new Set();
+  for (const key of ["men", "women", "kids", "all"]) {
+    const candidates = productsForCollection(products, key).filter(product => product.image);
+    const stocked = candidates.filter(product => product.availability === "In stock");
+    const pool = stocked.length ? stocked : candidates;
+    const feature = pool.find(product => !usedImages.has(product.image)) ?? pool[0];
+    if (feature) {
+      features[key] = feature;
+      usedImages.add(feature.image);
+    }
+  }
+  return features;
 }

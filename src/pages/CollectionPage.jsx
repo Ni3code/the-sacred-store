@@ -16,6 +16,8 @@ const matchesFilters = (product, selections) =>
   (!selections.Availability.length || selections.Availability.includes(product.availability));
 
 const sortProducts = (items, sort) => {
+  if (sort === "In stock first") return [...items].sort((a, b) =>
+    Number(b.availability === "In stock") - Number(a.availability === "In stock"));
   if (sort === "Newest") return items;
   const direction = sort === "Price, high to low" ? -1 : 1;
   return [...items].sort((a, b) => {
@@ -60,8 +62,9 @@ export function CollectionPage({ commerce, navigate, addToCart, savedIds, toggle
       || collections.find(c => c.handle === collectionKey)
       || { title: loading || error ? "Collections" : "Collection unavailable" };
   const products = useMemo(() => productsForCollection(catalog, collectionKey), [collectionKey, catalog]);
+  const comingSoon = products.length === 0 && view.emptyMessage;
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sort, setSort] = useState("Newest");
+  const [sort, setSort] = useState("In stock first");
   const [openSections, setOpenSections] = useState([]);
   const [appliedFilters, setAppliedFilters] = useState(createEmptyFilters);
   const [draftFilters, setDraftFilters] = useState(createEmptyFilters);
@@ -137,7 +140,10 @@ export function CollectionPage({ commerce, navigate, addToCart, savedIds, toggle
   return <Container className="collection-page">
     <div className="breadcrumbs"><button onClick={() => navigate("/")}>Home</button><span>·</span><span aria-current="page">{view.title}</span></div>
     <section className="collection-intro">
-      <div className="collection-intro__copy"><h1>{view.title}</h1>{view.description && <p>{view.description}</p>}</div>
+      <div className="collection-intro__copy"><h1>{view.title}</h1>{comingSoon ? <>
+        <p role="status">{view.emptyMessage}</p>
+        <button type="button" className="text-button" onClick={() => navigate("/")}>Explore collections</button>
+      </> : view.description && <p>{view.description}</p>}</div>
     </section>
     {directory && <CollectionLinks collections={collections} products={catalog} navigate={navigate}/>}
     {products.length > 0 && <div ref={toolbarRef} className={`collection-toolbar ${toolbarStuck ? "collection-toolbar--stuck" : ""}`}>
@@ -148,7 +154,7 @@ export function CollectionPage({ commerce, navigate, addToCart, savedIds, toggle
         <Plus size={15}/><span>Filter & Sort</span>{activeFilterCount > 0 && <span className="filter-button__count">{activeFilterCount}</span>}
       </button>
     </div>}
-    {!products.length ? !directory && <section className="collection-empty" role="status">
+    {!products.length ? !directory && !comingSoon && <section className="collection-empty" role="status">
       <h2>{loading ? "Loading collection…" : error || "No products available in this region yet."}</h2>
       {error ? <button type="button" onClick={commerce.retry}>Try again</button> :
         !loading && <button type="button" onClick={() => navigate("/")}>Explore collections</button>}
@@ -162,7 +168,7 @@ export function CollectionPage({ commerce, navigate, addToCart, savedIds, toggle
       <div className="filter-panel">
         <label className="filter-sort">Sort by
           <span className="filter-sort__control"><select value={sort} onChange={(event) => setSort(event.target.value)}>
-            <option>Newest</option><option>Price, low to high</option><option>Price, high to low</option>
+            <option>In stock first</option><option>Newest</option><option>Price, low to high</option><option>Price, high to low</option>
           </select><ChevronDown size={16} aria-hidden="true"/></span>
         </label>
         <div className="filter-sections">
