@@ -1,6 +1,5 @@
 import { Check, ChevronDown, MapPin, Plus, Truck } from "lucide-react";
 import { markets, unitPrice } from "../../data/markets";
-import { sampleAddresses } from "../../data/accountPreview";
 
 const steps = ["Delivery", "Payment"];
 
@@ -15,7 +14,6 @@ export function Progress({ step }) {
 }
 
 function Address({ address, isDefault, flag }) {
-  const sample = sampleAddresses.some(a => a.phone === address.phone);
   return <div className="checkout-address">
     <div>{address.name}
       {isDefault && <span className="address-default-tag"><Check size={13}/>Default</span>}
@@ -25,11 +23,10 @@ function Address({ address, isDefault, flag }) {
       {[address.city, address.state].filter(Boolean).join(", ")} {address.postal}<br/>
       {flag && <span aria-hidden>{flag}  </span>}{address.country} · {address.phone}
     </p>
-    {sample && !flag && <small>Sample address</small>}
   </div>;
 }
 
-export function Delivery({ market, setRegion, addresses, selected, select, add, defaultAddress, expanded, toggle, busy }) {
+export function Delivery({ market, setRegion, addresses, selected, select, add, defaultAddress, expanded, toggle, busy, fixedCountry }) {
   return <>
     <div className="checkout-row">
       <h2>Delivery address</h2>
@@ -38,7 +35,6 @@ export function Delivery({ market, setRegion, addresses, selected, select, add, 
     </div>
     {selected && !expanded ? <div className="checkout-summary">
       <h3><MapPin size={17}/>{selected.label}
-        {sampleAddresses.some(a => a.phone === selected.phone) && <small>Sample address</small>}
       </h3>
       <Address address={selected} isDefault={selected === defaultAddress} flag={market.flag}/>
     </div> : <>
@@ -46,7 +42,7 @@ export function Delivery({ market, setRegion, addresses, selected, select, add, 
       <label>Country or region
         <span className="profile-select">
           <select disabled={busy} value={market.label} onChange={e => setRegion(e.target.value)}>
-            {markets.map(m => <option key={m.code} value={m.label}>{m.flag}  {m.label}</option>)}
+            {(fixedCountry ? [market] : markets).map(m => <option key={m.code} value={m.label}>{m.flag}  {m.label}</option>)}
           </select>
           <ChevronDown size={16} aria-hidden/>
         </span>

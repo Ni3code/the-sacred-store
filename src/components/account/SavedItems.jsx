@@ -4,26 +4,27 @@ import { MarketPrice } from "../commerce/MarketPrice";
 function SavedProduct({ product, navigate, toggleSaved, addToCart }) {
   const [size, setSize] = useState("");
   const [colour, setColour] = useState(product.variants[0].token);
-  const variant = product.variants.find(item => item.token === colour);
+  const variant = product.variants.find(item => item.token === colour) ?? product.variants[0];
+  const sizes = variant.availableSizes ?? product.availableSizes;
   return <article className="profile-product">
     <img src={variant.image} alt=""/>
     <div>
       <button className="profile-link" onClick={() => navigate("/products/" + product.id)}>{product.name}</button>
       {product.variants.length > 1
-        ? <select aria-label={"Colour for " + product.name} value={colour} onChange={event => setColour(event.target.value)}>
+        ? <select aria-label={"Colour for " + product.name} value={colour} onChange={event => { setColour(event.target.value); setSize(""); }}>
           {product.variants.map(item => <option key={item.token} value={item.token}>{item.name}</option>)}
         </select>
         : <p>{variant.name}</p>}
-      <MarketPrice product={product}/>
+      <MarketPrice product={product} variant={variant} size={size}/>
     </div>
     <form className="profile-actions" onSubmit={event => {
       event.preventDefault();
       addToCart({ ...product, image: variant.image, color: variant.name, selectedVariant: variant.token, size });
     }}>
-      {product.availability === "Sold out" ? <span>Sold out</span> : <>
+      {!sizes.length || product.availability === "Sold out" ? <span>Sold out</span> : <>
         <select aria-label={"Size for " + product.name} required value={size} onChange={event => setSize(event.target.value)}>
           <option disabled value="">Size</option>
-          {product.availableSizes.map(value => <option key={value}>{value}</option>)}
+          {sizes.map(value => <option key={value}>{value}</option>)}
         </select>
         <button className="block-button">Add to cart</button>
       </>}

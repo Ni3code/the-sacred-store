@@ -10,7 +10,7 @@ export const markets = [
 ].map(market => {
   const { country, currency, locale } = market;
   const formatter = new Intl.NumberFormat(locale, {
-    style: "currency", currency, maximumFractionDigits: 0,
+    style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2,
     currencyDisplay: ["SGD", "AUD", "AED"].includes(currency) ? "code" : "symbol",
   });
   return { ...market, label: `${country} · ${currency}`, format: formatter.format };
@@ -21,6 +21,8 @@ export function marketForRegion(region) {
 }
 
 export function unitPrice(product, market) {
+  if (product.medusa && product.currency === market.currency) return product.price;
+  if (product.medusa) throw new Error("Cart currency mismatch");
   if (product.currency !== "USD") throw new Error("Expected USD catalogue price");
   return Math.round(product.price * market.factor);
 }

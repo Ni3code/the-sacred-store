@@ -173,3 +173,21 @@ These decisions supersede conflicting earlier colour and collection-opening rule
 - Use inline address validation in both checkout and the account address book. Show a semantic red border, error icon and specific message below invalid fields on blur or submit. Focus the first error and clear each message as the shopper corrects it. Avoid browser validation popups.
 - Show checkout items as individual thin outlined cards with inset photos and right-aligned prices. Separate the items section from the delivery address with a light rule above the Items heading.
 - Align the checkout country selector and address fields with both edges of the delivery card grid. Keep the narrower centered form width on the account page only.
+
+## The Sacred Shopify theme
+- Use the existing Sacred storefront design for a standalone, importable Liquid theme in `shopify-theme/`. Keep the React storefront in `src/` intact. Do not use Horizon or another third-party theme as the design base.
+- Use Shopify catalog, stock, prices and cart data. Keep sample merchandise, demo credentials, test orders and saved addresses out of the theme. Keep uploads unpublished until the owner approves launch.
+- Open My account in the same full-height right drawer as the bag and wishlist, with a slide-in from the right and a fading backdrop. Respect reduced motion. Keep the shopper on the storefront until they select Shopify sign-in. Preserve the Sacred profile icon, DM Sans, warm paper surfaces and royal-blue actions.
+- Match the custom store's size strip and mobile size picker in Shopify. Use real size variants first. For products with only a default or colour option, use their Shopify Size category values and carry the chosen size into the bag and order as a line item property. Highlight M when available. Never invent sizes or stock counts.
+
+## Medusa local integration
+- Keep the original React storefront. Use only self-hosted open-source components for the Medusa setup. Keep Shopify untouched and avoid paid services, live transactions and deployments during this phase. Do not seed invented products, prices or stock.
+- Keep account setup and connection management on a dedicated Medusa Integrations page. Keep Analytics focused on reports. Show actual connection status, last successful sync, reconnect and disconnect controls. Connecting a service must never activate live transactions.
+- Show Google Analytics visualizations directly below the connected integration and in its full report. Use actual GA4 results and distinguish a report with no data from a failed connection.
+
+## Live Medusa catalog
+- Use the self-hosted Medusa store as the only source of storefront products, collections, prices, sizes and inventory. Show Professions, Zodiac Signs and Chhatrapati Edition through the collection directory, including empty collections. Never fall back to sample merchandise. Keep Shopify separate.
+
+- Keep Women, Men, Kids and Join community in the original primary menu. Keep Professions, Zodiac Signs and Chhatrapati Edition under Collections in the desktop mega menu and mobile drawer. For this release use only T-shirts, 15 designs per collection. Start Chhatrapati Edition at ₹7,999 and price the other designs above ₹5,999. Keep unavailable sizes visible and disabled. Use a five-image gallery with fit and detail views, following the PANGAIA Midweight T-Shirt reference. Keep materials, origin and care specific to verified product information.
+
+- Keep in-stock and sold-out T-shirts together by default. Fade only the sold-out colour's listing photos. Keep labels, names, prices and controls legible and the detail gallery at full opacity. Never invent stock or regional prices.

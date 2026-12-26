@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, CircleCheck, Copy, Printer, Truck } from "lucide-react";
-import { orderLines } from "../../data/orders";
 import { DeliveryPartner, HelpLink } from "../account/OrderDialog";
 
 export { Checkout } from "./CheckoutFlow";
 
-function Tracking({ id, shipment, preview }) {
+function Tracking({ id, shipment }) {
   const [feedback, setFeedback] = useState("");
   async function copyLink() {
-    const link = preview ? window.location.href : new URL("/payment/" + id, window.location.origin).href;
+    const link = new URL("/payment/" + id, window.location.origin).href;
     try {
       await navigator.clipboard.writeText(link);
       setFeedback("Copied");
@@ -33,28 +32,16 @@ function Tracking({ id, shipment, preview }) {
   </section>;
 }
 
-function Confirmation({ id, result, preview = false }) {
+function Confirmation({ id, result }) {
   return <>
     <h1 className="payment-confirmed"><CircleCheck size={30}/>{result.live ? "Payment confirmed" : "Test payment confirmed"}</h1>
     <p>{result.live ? "Thank you for your order." : "No order will ship."}</p>
     <small>Order number {id}</small>
-    <Tracking id={id} shipment={result.shipment} preview={preview}/>
+    {result.live && <Tracking id={id} shipment={result.shipment}/>}
   </>;
 }
 
-export function ConfirmationPreview() {
-  const [shipped, setShipped] = useState(false);
-  const shipment = shipped ? { courier:"Delhivery", provider:"Shiprocket", awb:"DEMO-0972", trackingUrl:"https://www.shiprocket.in/shipment-tracking/" } : null;
-  return <main className="profile payment-result">
-    <div className="profile-line">
-      <small>Sample order preview</small>
-      <button className="profile-link primary-link" onClick={() => setShipped(!shipped)}>{shipped ? "Show before dispatch" : "Show after dispatch"}</button>
-    </div>
-    <Confirmation id="TS-0972" result={{live:false,shipment}} preview/>
-  </main>;
-}
-
-export function PaymentResult({ id, navigate, setCart }) {
+export function PaymentResult({ id, navigate }) {
   const [result, setResult] = useState(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -67,8 +54,6 @@ export function PaymentResult({ id, navigate, setCart }) {
         setResult(data);
         if (data.paid === true && data.live) {
           try {
-            const snapshot = sessionStorage.getItem("payment-" + id);
-            if (snapshot) setCart(cart => JSON.stringify(orderLines(cart)) === snapshot ? [] : cart);
             sessionStorage.removeItem("payment-" + id);
           } catch { /* Keep the bag if storage is unavailable. */ }
         }
@@ -77,7 +62,7 @@ export function PaymentResult({ id, navigate, setCart }) {
         if (!controller.signal.aborted) setResult({paid:false});
       });
     return () => controller.abort();
-  }, [id, setCart, attempt]);
+  }, [id, attempt]);
 
   return <main className="profile payment-result">
     {id === "cancel" ? <h1>Checkout cancelled. Your bag is saved.</h1> :

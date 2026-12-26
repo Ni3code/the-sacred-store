@@ -1,7 +1,8 @@
 import { test } from "node:test";
+import { createHmac } from "node:crypto";
 import assert from "node:assert/strict";
 import { markets, subtotal, unitPrice } from "../src/data/markets.js";
-import { resolveCart } from "../src/data/orders.js";
+import { resolveCart } from "../server/previewCatalog.mjs";
 import { prepareOrder, paymentReceived, createPayment, checkoutOptions } from "../server/payments.mjs";
 
 const env = {
@@ -41,35 +42,28 @@ for (const provider of ["stripe","razorpay"]) {
           assert.equal(Number(body.get("line_items[0][price_data][unit_amount]")) * 2 + order.shipping,amount);
           return Response.json({id:"test",url:"https://checkout.stripe.com/example"});
         }
-        assert.equal(JSON.parse(body).amount,amount);
-        assert.equal(JSON.parse(body).currency,market.currency);
-        return Response.json({id:"test",short_url:"https://rzp.io/example"});
-      });
+        assert.fail("Razorpay should use the Orders SDK");
+      }, { orders:{ create:async data => {
+        assert.deepEqual(data,{amount,currency:market.currency,receipt:order.id});
+        return {id:"order_test",...data};
+      }} });
       const paid = provider === "stripe"
         ? {id:paymentId,currency:market.currency.toLowerCase(),payment_status:"paid",amount_total:amount,client_reference_id:order.id,livemode:false}
-        : {id:paymentId,currency:market.currency,status:"paid",amount_paid:amount,amount,reference_id:order.id};
-      const verify = overrides => paymentReceived({...order,paymentId},env,async()=>Response.json({...paid,...overrides}));
+        : {id:"pay_test",currency:market.currency,status:"captured",amount,order_id:paymentId};
+      const verify = overrides => paymentReceived({...order,paymentId,razorpayPaymentId:"pay_test"},env,
+        async()=>Response.json({...paid,...overrides}), {payments:{fetch:async()=>({...paid,...overrides})}});
       assert.equal(await verify({}),true);
-      assert.equal(await verify({amount_paid:0,amount_total:0}),false);
-      assert.equal(await verify({reference_id:"wrong",client_reference_id:"wrong"}),false);
+      assert.equal(await verify({amount:0,amount_total:0}),false);
+      assert.equal(await verify({order_id:"wrong",client_reference_id:"wrong"}),false);
       assert.equal(await verify({currency:"ZZZ"}),false);
     }
   });
 }
 
-test("Node checkout stores the order and verifies the return with the provider", async t => {
+async function testRoutes(t, config, request, gateway) {
   const {storeServer} = await import("../server/store.mjs");
   const {Readable} = await import("node:stream");
-  let reference;
-  let verified = false;
-  const server = storeServer({...env, PAYMENT_PROVIDERS_IN:"stripe"}, async (url, options) => {
-    if (options.method === "POST") {
-      reference = options.body.get("client_reference_id");
-      return Response.json({id:"session",url:"https://checkout.stripe.com/example"});
-    }
-    return Response.json({id:"session",client_reference_id:reference,amount_total:1530000,
-      currency:"inr",livemode:false,payment_status:verified ? "paid" : "unpaid"});
-  });
+  const server = storeServer(config, request, gateway);
   t.after(() => server.emit("close"));
   function route(url, input) {
     const req = Readable.from(input ? [JSON.stringify(input)] : []);
@@ -80,6 +74,20 @@ test("Node checkout stores the order and verifies the return with the provider",
       server.emit("request",req,{writeHead(status) { return {end(body) { resolve({status,...JSON.parse(body)}); }}; }});
     });
   }
+  return route;
+}
+
+test("Node checkout stores the order and verifies the return with the provider", async t => {
+  let reference;
+  let verified = false;
+  const route = await testRoutes(t, {...env, PAYMENT_PROVIDERS_IN:"stripe"}, async (url, options) => {
+    if (options.method === "POST") {
+      reference = options.body.get("client_reference_id");
+      return Response.json({id:"session",url:"https://checkout.stripe.com/example"});
+    }
+    return Response.json({id:"session",client_reference_id:reference,amount_total:1530000,
+      currency:"inr",livemode:false,payment_status:verified ? "paid" : "unpaid"});
+  });
   assert.equal((await route("/api/checkout?country=IN")).stripe,true);
   const result = await route("/api/checkout",{country:"IN",provider:"stripe",delivery,amount:1530000,lines});
   assert.equal(result.status,200);
@@ -139,10 +147,10 @@ test("Checkout matches the saved delivery country and uses the sign-in contact b
   const order = prepareOrder(input,env);
   assert.deepEqual(order.contact,contact);
   assert.throws(()=>prepareOrder({...input,contact:{channel:"sms",value:"bad"}},env));
-  await createPayment(order,env,async (url,{body}) => {
-    assert.equal(JSON.parse(body).customer.contact,contact.value);
-    return Response.json({id:"p",short_url:"https://rzp.io/example"});
-  });
+  await createPayment(order,env,fetch,{orders:{create:async data => {
+    assert.equal("customer" in data,false);
+    return {id:"order_test",...data};
+  }}});
 });
 
 test("Only verified live orders send documents, once, with private links and a trusted tracking update", async t => {
@@ -194,4 +202,99 @@ test("Address errors are field-specific and respect the selected country", async
   assert.equal(addressErrors({...valid,phone:"12345678"}).phone,"Enter a 10-digit mobile number.");
   assert.deepEqual(addressErrors({...valid,country:"United Kingdom",street:"",postal:"SW1A 1AA",state:""}),{});
   assert.deepEqual(addressErrors({...valid,country:"United Arab Emirates",postal:""}),{});
+});
+
+test("Standard Checkout verifies only signed, captured payments for the stored order", async t => {
+  let captured = false;
+  let reads = 0;
+  const gateway = {
+    orders:{create:async data => ({...data,id:"order_1"})},
+    payments:{fetch:async id => {
+      reads++;
+      return {id,order_id:"order_1",amount:1530000,currency:"INR",status:captured ? "captured" : "authorized"};
+    }},
+  };
+  const route = await testRoutes(t,env,fetch,gateway);
+  const input = {country:"IN",delivery,lines,amount:1530000};
+  for (const amount of [99, 100, "1530000", null]) {
+    assert.equal((await route("/api/create-order",{...input,amount})).status,400);
+  }
+  const result = await route("/api/create-order",input);
+  assert.deepEqual(result,{status:200,id:result.id,order_id:"order_1",key_id:env.RAZORPAY_KEY_ID,amount:input.amount,currency:"INR"});
+  const path = "/api/payment/" + result.id;
+  const verify = fields => route("/api/verify-payment",fields);
+  const fields = {
+    razorpay_order_id:result.order_id, razorpay_payment_id:"pay_1",
+    razorpay_signature:createHmac("sha256",env.RAZORPAY_KEY_SECRET).update("order_1|pay_1").digest("hex"),
+  };
+  for (const change of [{razorpay_signature:"0".repeat(64)},{razorpay_signature:"bad"},
+    {razorpay_payment_id:"pay_2"},{razorpay_order_id:"order_unknown"},
+    ...Object.keys(fields).map(key=>({[key]:undefined}))]) {
+    assert.equal((await verify({...fields,...change})).status,400);
+  }
+  assert.equal((await route(path)).paid,false);
+  assert.equal(reads,0);
+  assert.deepEqual(await verify(fields),{status:202,success:false,pending:true,id:result.id});
+  captured = true;
+  assert.deepEqual(await verify(fields),{status:200,success:true,pending:false,id:result.id});
+  assert.equal((await verify(fields)).success,true);
+  assert.equal((await verify({...fields,razorpay_signature:"bad"})).status,400);
+  assert.equal((await route(path)).paid,true);
+  assert.equal(reads,2);
+});
+
+test("Razorpay errors expose only safe messages and distinguish failed authentication",async t => {
+  for (const [statusCode,status] of [[401,401],[400,500],[503,500]]) {
+    const route = await testRoutes(t,env,fetch,{orders:{create:async()=>{throw {statusCode,error:"private"};}}});
+    const result = await route("/api/create-order",{country:"IN",delivery,lines,amount:1530000});
+    assert.deepEqual(result,{status,success:false,error:"Payment service unavailable"});
+  }
+  await assert.rejects(createPayment({provider:"razorpay",amount:99},env),/Invalid amount/);
+});
+
+test("Razorpay modal passes the server order and handles success, cancellation and failure",async () => {
+  const {openCheckout} = await import("../src/components/commerce/razorpay.js");
+  const order = {order_id:"order_1",amount:1530000,currency:"INR",key_id:env.RAZORPAY_KEY_ID};
+  const payment = {razorpay_order_id:"order_1",razorpay_payment_id:"pay_1",razorpay_signature:"signature"};
+  for (const action of ["cancel","fail","success"]) {
+    class Checkout {
+      constructor(options) {
+        assert.equal(options.order_id,order.order_id);
+        assert.equal(options.amount,order.amount);
+        assert.equal(options.key,order.key_id);
+        assert.equal(options.prefill.email,delivery.email);
+        this.options = options;
+      }
+      on(event,fn) { assert.equal(event,"payment.failed"); this.failed = fn; }
+      open() {
+        if (action === "fail") this.failed();
+        if (action === "success") this.options.handler(payment);
+        this.options.modal.ondismiss();
+      }
+    }
+    const outcome = await openCheckout(Checkout,order,delivery,{channel:"email",value:delivery.email});
+    assert.deepEqual(outcome,action === "success" ? {payment} : action === "fail" ? {failed:true} : {cancelled:true});
+  }
+});
+
+test("Razorpay SDK sends the correct Orders API request and fetches the signed payment",async () => {
+  const {razorpayClient} = await import("../server/payments.mjs");
+  const client = razorpayClient(env);
+  const order = prepareOrder({country:"IN",delivery,lines,amount:1530000},env);
+  const requests = [];
+  client.api.rq.defaults.adapter = async config => {
+    requests.push([config.method,config.baseURL + config.url]);
+    if (config.method === "post") {
+      const body = JSON.parse(config.data);
+      assert.deepEqual(body,{amount:order.amount,currency:"INR",receipt:order.id});
+      return {data:{...body,id:"order_test"}};
+    }
+    return {data:{id:"pay_test",order_id:"order_test",amount:order.amount,currency:"INR",status:"captured"}};
+  };
+  const {paymentId} = await createPayment(order,env,fetch,client);
+  assert.equal(await paymentReceived({...order,paymentId,razorpayPaymentId:"pay_test"},env,fetch,client),true);
+  assert.deepEqual(requests,[
+    ["post","https://api.razorpay.com/v1/orders"],
+    ["get","https://api.razorpay.com/v1/payments/pay_test"],
+  ]);
 });

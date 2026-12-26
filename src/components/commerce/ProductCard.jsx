@@ -13,10 +13,12 @@ export function ProductCardLayout({ media, children, className = "", tone = "pap
 export function ProductCard({ product, onNavigate, onQuickAdd, saved = false, onToggleSaved = () => {} }) {
   const variants = product.variants?.length ? product.variants : [{ name: product.color, token: product.swatches?.[0] || "ink", image: product.image }];
   const [variantIndex, setVariantIndex] = useState(0);
-  const activeVariant = variants[variantIndex];
-  const images = [activeVariant.image, ...(product.images || [])].filter((image, index, allImages) => allImages.indexOf(image) === index);
+  const activeVariant = variants[variantIndex] ?? variants[0];
+  const sizes = activeVariant.availableSizes ?? product.availableSizes;
+  const images = [activeVariant.image, ...(activeVariant.images ?? product.images ?? [])].filter((image, index, allImages) => allImages.indexOf(image) === index);
   const [imageIndex, setImageIndex] = useState(0);
-  const [quickSize, setQuickSize] = useState(() => product.availableSizes.includes("M") ? "M" : product.availableSizes[0]);
+  const [preferred, setQuickSize] = useState("M");
+  const quickSize = sizes.includes(preferred) ? preferred : sizes[0];
   const [quickShopOpen, setQuickShopOpen] = useState(false);
   const touchStart = useRef(null);
   const swiped = useRef(false);
@@ -27,14 +29,14 @@ export function ProductCard({ product, onNavigate, onQuickAdd, saved = false, on
   };
   const selectedProduct = { ...product, color: activeVariant.name, image: activeVariant.image, selectedVariant: activeVariant.token, size: quickSize };
   return <>
-    <ProductCardLayout tone={product.tone} media={<>
+    <ProductCardLayout className={sizes.length ? "" : "product-card--sold-out"} tone={product.tone} media={<>
       {product.badge && <span className="product-badge">{product.badge}</span>}
       <button className="product-card__image-button" onClick={() => { if (swiped.current) { swiped.current = false; return; } onNavigate(`/products/${product.id}`); }}
         onTouchStart={(event) => { swiped.current = false; touchStart.current = { x:event.touches[0].clientX, y:event.touches[0].clientY }; }}
         onTouchEnd={(event) => { const start = touchStart.current; if (!start) return; const dx = event.changedTouches[0].clientX - start.x; const dy = event.changedTouches[0].clientY - start.y; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { swiped.current = true; moveImage(dx < 0 ? 1 : -1); } touchStart.current = null; }}
         onKeyDown={(event) => { if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); moveImage(event.key === "ArrowRight" ? 1 : -1); } }}
-        aria-label={`View ${product.name}`}><img key={images[imageIndex]} src={images[imageIndex]} alt={`${product.name} view ${imageIndex + 1} of ${images.length}`}/></button>
-      <button type="button" className="product-card__mobile-shop" aria-label={`Choose size for ${product.name}`} aria-haspopup="dialog" onClick={() => setQuickShopOpen(true)}><ShoppingBag size={18}/></button>
+        aria-label={`View ${product.name}`}><img key={images[imageIndex]} src={images[imageIndex]} loading="lazy" decoding="async" alt={`${product.name} view ${imageIndex + 1} of ${images.length}`}/></button>
+      {sizes.length > 0 && <button type="button" className="product-card__mobile-shop" aria-label={`Choose size for ${product.name}`} aria-haspopup="dialog" onClick={() => setQuickShopOpen(true)}><ShoppingBag size={18}/></button>}
       {images.length > 1 && <div className="product-card__image-dots" aria-hidden="true">{images.map((image,index) => <span className={index === imageIndex ? "is-active" : ""} key={image}/>)}</div>}
       {images.length > 1 && <>
         <div className="product-card__gallery-nav">
@@ -42,11 +44,11 @@ export function ProductCard({ product, onNavigate, onQuickAdd, saved = false, on
           <button type="button" onClick={() => moveImage(1)} aria-label={`Next image of ${product.name}`}><ArrowRight size={15}/></button>
         </div>
       </>}
-      <div className="quick-add">
+      {sizes.length ? <div className="quick-add">
         <button type="button" className="quick-add__cart" aria-label={`Add ${product.name}, size ${quickSize}, to cart`} title="Add to cart" onClick={() => onQuickAdd(selectedProduct)}><ShoppingBag size={16}/></button>
         <button className="quick-add__submit" onClick={() => onQuickAdd(selectedProduct)}>Buy Now</button>
-        <div className="quick-add__sizes" role="group" aria-label="Add a size to cart">{product.availableSizes.map((size) => <button type="button" className={quickSize === size ? "is-active" : ""} aria-label={`Add size ${size} to cart`} onClick={() => { setQuickSize(size); onQuickAdd({ ...selectedProduct, size }); }} key={size}>{size}</button>)}</div>
-      </div>
+        <div className="quick-add__sizes" role="group" aria-label="Add a size to cart">{sizes.map((size) => <button type="button" className={quickSize === size ? "is-active" : ""} aria-label={`Add size ${size} to cart`} onClick={() => { setQuickSize(size); onQuickAdd({ ...selectedProduct, size }); }} key={size}>{size}</button>)}</div>
+      </div> : <span className="sold-out-label">Sold out</span>}
     </>}>
       <div className="product-card__heading">
         <button className="product-card__details" onClick={() => onNavigate(`/products/${product.id}`)}><strong>{product.name}</strong></button>
@@ -56,9 +58,9 @@ export function ProductCard({ product, onNavigate, onQuickAdd, saved = false, on
       </div>
       <span className="product-card__meta">
         <span className="product-card__swatches" role="group" aria-label="Choose colour">
-          {variants.map((variant, index) => <button type="button" className={`product-card__swatch product-card__swatch--${variant.token} ${index === variantIndex ? "is-active" : ""}`} aria-label={`Show ${product.name} in ${variant.name}`} aria-pressed={index === variantIndex} onClick={() => selectVariant(index)} key={variant.token}/>) }
+          {variants.map((variant, index) => <button type="button" style={variant.choices ? { backgroundColor: variant.swatch || variant.name } : undefined} className={`product-card__swatch product-card__swatch--${variant.token} ${index === variantIndex ? "is-active" : ""}`} aria-label={`Show ${product.name} in ${variant.name}`} aria-pressed={index === variantIndex} onClick={() => selectVariant(index)} key={variant.token}/>) }
         </span>
-        <small><MarketPrice product={product}/></small>
+        <small><MarketPrice product={product} variant={activeVariant} size={quickSize}/></small>
       </span>
     </ProductCardLayout>
     {quickShopOpen && <QuickShopDialog product={product} variants={variants} variantIndex={variantIndex} selectVariant={selectVariant} onClose={() => setQuickShopOpen(false)} onAdd={(size) => { setQuickShopOpen(false); setQuickSize(size); onQuickAdd({ ...selectedProduct, size }); }} onNavigate={onNavigate} saved={saved} onToggleSaved={onToggleSaved}/>}

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
-import { categoryCards, products } from "../data/catalog";
 import { Icon, PillButton } from "../design-system/primitives";
 import { CollectionPage } from "./CollectionPage";
-import { ProductCard, ProductCardLayout } from "../components/commerce/ProductCard";
+import { ProductCardLayout } from "../components/commerce/ProductCard";
 
 const SHOW_COMMUNITY_VOTE = false;
 
@@ -11,7 +10,7 @@ const designVoteChoices = [
   { id: "threshold", name: "The Threshold", image: "/assets/the-sacred/washed-black-tee.jpg", baseVotes: 843 },
   { id: "return", name: "The Return", image: "/assets/the-sacred/ivory-tee.jpg", baseVotes: 678 },
   { id: "crossing", name: "The Crossing", image: "/assets/the-sacred/grey-story-tee.jpg", baseVotes: 596 },
-  { id: "common-ground", name: "Common Ground", image: products.find(product => product.id === "earth").image, baseVotes: 0 },
+  { id: "common-ground", name: "Common Ground", image: "/assets/pangaia/category-tshirts.jpg", baseVotes: 0 },
 ];
 
 function readSavedVote() {
@@ -149,25 +148,10 @@ function StoryBannerCarousel({ navigate }) {
   </section>;
 }
 
-function ProductRail({ eyebrow, title, products: items, navigate, addToCart, savedIds, toggleSaved, expanded = false, flushBottom = false }) {
-  return <section className={`product-rail section-pad ${expanded ? "product-rail--expanded" : ""} ${flushBottom ? "product-rail--flush-bottom" : ""}`}>
-    <div className="section-heading"><div><p>{eyebrow}</p><h2>{title}</h2></div><button onClick={() => navigate("/collections/all")}>View all <Icon name="arrow" size={15}/></button></div>
-    <div className="product-rail__track">{items.map(product => <ProductCard key={product.id} product={product} onNavigate={navigate} onQuickAdd={addToCart} saved={savedIds.includes(product.id)} onToggleSaved={toggleSaved}/>)}</div>
-  </section>;
-}
-
-function CategoryCarousel({ navigate }) {
-  const track = useRef(null);
-  const moveNext = () => track.current?.scrollBy({ left: track.current.clientWidth * .72, behavior: "smooth" });
-  return <section className="category-section section-pad"><div className="section-heading section-heading--compact"><div><h2>Find your Sacred</h2></div></div><div className="category-carousel"><div className="category-grid" ref={track}>{categoryCards.map(card => <button className={`category-card tone-${card.tone}`} key={card.label} onClick={() => navigate("/collections/all")}><img src={card.image} alt=""/><span>{card.label}</span></button>)}</div><button className="category-next" onClick={moveNext} aria-label="Show more T-shirt categories"><ArrowRight size={18}/></button></div></section>;
-}
-
-export function HomePage({ navigate, addToCart, savedIds, toggleSaved, communityMember }) {
+export function HomePage({ commerce, navigate, addToCart, savedIds, toggleSaved, communityMember }) {
   return <main className="home-page">
-    <CollectionPage as="section" collectionKey="home" navigate={navigate} addToCart={addToCart} savedIds={savedIds} toggleSaved={toggleSaved}/>
-    <section className="manifesto"><h2>The Sacred is a story-led clothing studio. We create everyday objects that hold meaning, beginning with the T-shirt.</h2></section>
-    <CategoryCarousel navigate={navigate}/>
-    <ProductRail eyebrow="Chapter 03 · The Archive" title="A story collection" products={products.slice(8,12)} navigate={navigate} addToCart={addToCart} savedIds={savedIds} toggleSaved={toggleSaved}/>
+    <CollectionPage commerce={commerce} as="section" collectionKey="home" navigate={navigate} addToCart={addToCart} savedIds={savedIds} toggleSaved={toggleSaved}/>
+    <section className="manifesto"><h2>{commerce?.home?.manifesto || "The Sacred is a story-led clothing studio. We create everyday objects that hold meaning, beginning with the T-shirt."}</h2></section>
     {SHOW_COMMUNITY_VOTE && <DesignVoteSection isCommunityMember={communityMember} navigate={navigate}/>}
   </main>;
 }

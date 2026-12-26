@@ -13,30 +13,26 @@ import { TypographySystemPage } from "./pages/TypographySystemPage";
 import { ElevationSystemPage } from "./pages/ElevationSystemPage";
 import { IconSystemPage } from "./pages/IconSystemPage";
 import { ComponentSystemPage } from "./pages/ComponentSystemPage";
-import { ConfirmationPreview, PaymentResult, ReceiptPage } from "./components/commerce/Checkout";
+import { PaymentResult, ReceiptPage } from "./components/commerce/Checkout";
 import { MarketContext } from "./components/commerce/MarketPrice";
 import { marketForRegion, markets } from "./data/markets";
-import { orderLines, resolveCart } from "./data/orders";
-import { products } from "./data/catalog";
+import { savedAddresses } from "./data/addressValidation";
+import { useWishlist } from "./components/commerce/useWishlist";
+import { store, useMedusa } from "./components/commerce/useMedusa";
 
-function currentRoute() { return window.location.pathname || "/"; }
-
-function readCart() {
-  try { return resolveCart(JSON.parse(window.localStorage.getItem("the-sacred-cart") || "[]")); }
-  catch { return []; }
+function currentRoute() {
+  const path = window.location.pathname;
+  return path === "/collections/special-chhatrapati-edition" ? "/collections/chhatrapati-edition" : path;
 }
 
 function readAccount() {
   try {
-    const saved = window.localStorage.getItem("the-sacred-demo-account");
-    if (!saved) return null;
-    try {
-      return JSON.parse(saved);
-    } catch {
-      return { method: "email", value: saved };
-    }
+    const saved = localStorage.getItem("the-sacred-profile") ?? localStorage.getItem("the-sacred-demo-account");
+    if (!saved) return {};
+    const profile = JSON.parse(saved);
+    return { ...profile, addresses: savedAddresses(profile.addresses) };
   } catch {
-    return null;
+    return {};
   }
 }
 
@@ -62,23 +58,20 @@ function readCommunityMembership() {
 export function App() {
   const [account, setAccountState] = useState(readAccount);
   const [route, setRoute] = useState(() => currentRoute() === "/account" ? "/" : currentRoute());
-  const [viewingAccount, setViewingAccount] = useState(() => currentRoute() === "/account" && Boolean(account));
+  const [viewingAccount, setViewingAccount] = useState(() => currentRoute() === "/account");
   const [drawer, setDrawer] = useState(null);
-  const [cart, setCart] = useState(readCart);
   const [region, setRegionState] = useState(readRegion);
+  const commerce = useMedusa(marketForRegion(region));
+  const cart = commerce.lines;
+  const catalog = commerce.products;
   const [savedIds, setSavedIds] = useState(readSavedItems);
   const [communityMember] = useState(readCommunityMembership);
 
   // Keep the shopping page mounted while the shopper visits their account.
   function showPage(path) {
-    const needsLogin = path === "/account" && !account;
-    if (needsLogin) {
-      window.history.replaceState({}, "", "/");
-      path = "/";
-    }
     setViewingAccount(path === "/account");
     if (path !== "/account") setRoute(path);
-    setDrawer(needsLogin ? "account" : null);
+    setDrawer(null);
   }
 
   useEffect(() => {
@@ -86,31 +79,24 @@ export function App() {
     const onPop = () => flushSync(() => showPage(currentRoute()));
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [account]);
+  }, []);
 
   useEffect(() => { document.body.classList.toggle("no-scroll", Boolean(drawer)); }, [drawer]);
 
-  useEffect(() => {
-    if (currentRoute() === "/account" && !account) showPage("/account");
-  }, []);
 
   useEffect(() => {
     try { window.localStorage.setItem("the-sacred-saved-items", JSON.stringify(savedIds)); }
     catch { /* Saved items remain available for this visit. */ }
   }, [savedIds]);
 
-  useEffect(() => {
-    try { window.localStorage.setItem("the-sacred-cart", JSON.stringify(orderLines(cart))); }
-    catch { /* The bag remains available in memory. */ }
-  }, [cart]);
 
   const setAccount = (nextAccount) => {
-    setAccountState(nextAccount);
+    setAccountState(nextAccount ?? {});
     try {
-      if (nextAccount) window.localStorage.setItem("the-sacred-demo-account", JSON.stringify(nextAccount));
-      else window.localStorage.removeItem("the-sacred-demo-account");
+      localStorage.setItem("the-sacred-profile", JSON.stringify(nextAccount ?? {}));
+      localStorage.removeItem("the-sacred-demo-account");
     } catch {
-      // The preview still works for this visit when browser storage is unavailable.
+      // The profile still works for this visit when browser storage is unavailable.
     }
   };
 
@@ -127,7 +113,7 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
-  const signOut = () => {
+  const clearProfile = () => {
     setAccount(null);
     if (window.history.state?.fromStore) {
       window.history.back();
@@ -138,44 +124,38 @@ export function App() {
   };
 
   const addToCart = product => {
-    setCart(items => {
-      const size = product.size || "M";
-      const selectedVariant = product.selectedVariant || "default";
-      const cartKey = `${product.id}-${selectedVariant}-${size}`;
-      const found = items.find(item => item.cartKey === cartKey);
-      return found ? items.map(item => item === found ? {...item, qty:Math.min(99, item.qty+1)} : item) : [...items, {...product, size, selectedVariant, cartKey, qty:1}];
-    });
     setDrawer("cart");
+    return commerce.add(product);
   };
-
-  const updateCart = (cartKey, delta) => setCart(items => items.map(item => item.cartKey === cartKey ? {...item, qty:Math.min(99, item.qty+delta)} : item).filter(item => item.qty > 0));
-  const toggleSaved = (id) => setSavedIds((items) => items.includes(id) ? items.filter((itemId) => itemId !== id) : [...items, id]);
+  const updateCart = commerce.change;
+  const wishlist = useWishlist(store, savedIds, setSavedIds);
+  const toggleSaved = wishlist.toggle;
   const cartCount = useMemo(() => cart.reduce((sum,item)=>sum+item.qty,0), [cart]);
-  const savedItems = useMemo(() => products.filter((product) => savedIds.includes(product.id)), [savedIds]);
+  const savedItems = useMemo(() => catalog.filter((product) => savedIds.includes(product.id)), [savedIds, catalog]);
   const isHome = !viewingAccount && route === "/";
-  if (route === "/design-system" || route === "/design-system/components") return <ComponentSystemPage navigate={navigate}/>;
+  if (route === "/design-system" || route === "/design-system/components") return <ComponentSystemPage products={catalog} navigate={navigate}/>;
   if (route === "/design-system/colors") return <ColorSystemPage navigate={navigate}/>;
   if (route === "/design-system/typography") return <TypographySystemPage navigate={navigate}/>;
   if (route === "/design-system/elevation") return <ElevationSystemPage navigate={navigate}/>;
   if (route === "/design-system/icons") return <IconSystemPage navigate={navigate}/>;
-  let page = <HomePage navigate={navigate} addToCart={addToCart} savedIds={savedIds} toggleSaved={toggleSaved} communityMember={communityMember}/>;
-  if (route.startsWith("/collections")) page = <CollectionPage key={route} collectionKey={route.split("/").pop()} navigate={navigate} addToCart={addToCart} savedIds={savedIds} toggleSaved={toggleSaved}/>;
-  if (route.startsWith("/products/")) page = <ProductPage id={route.split("/").pop()} navigate={navigate} addToCart={addToCart} savedIds={savedIds} toggleSaved={toggleSaved}/>;
+  let page = <HomePage commerce={commerce} navigate={navigate} addToCart={addToCart} savedIds={savedIds} toggleSaved={toggleSaved} communityMember={communityMember}/>;
+  if (route.startsWith("/collections")) page = <CollectionPage commerce={commerce} key={route} collectionKey={route.split("/")[2] || "all"} navigate={navigate} addToCart={addToCart} savedIds={savedIds} toggleSaved={toggleSaved}/>;
+  if (route.startsWith("/products/")) page = <ProductPage commerce={commerce} key={route} id={route.split("/").pop()} navigate={navigate} addToCart={addToCart} savedIds={savedIds} toggleSaved={toggleSaved}/>;
   if (route.startsWith("/pages/")) page = <MissionPage navigate={navigate}/>;
   if (route === "/pages/community") page = <CommunityPage navigate={navigate}/>;
   if (route === "/pages/privacy") page = <PolicyPage type="privacy" navigate={navigate}/>;
   if (route === "/pages/terms") page = <PolicyPage type="terms" navigate={navigate}/>;
-  if (import.meta.env.DEV && route === "/design-system/checkout-confirmation") page = <ConfirmationPreview/>;
   if (route.startsWith("/receipt/")) page = <ReceiptPage key={route} token={route.split("/")[2]}/>;
-  if (route.startsWith("/payment/")) page = <PaymentResult key={route} id={route.split("/")[2]} navigate={navigate} setCart={setCart}/>;
+  if (route.startsWith("/payment/")) page = <PaymentResult key={route} id={route.split("/")[2]} navigate={navigate}/>;
 
   return <MarketContext.Provider value={marketForRegion(region)}><div className="app-shell">
-    <SiteHeader home={isHome} drawer={drawer} setDrawer={setDrawer} navigate={navigate} cartCount={cartCount} savedCount={savedIds.length} account={account} region={region}/>
+    <SiteHeader route={route} collections={commerce.collections} home={isHome} drawer={drawer} setDrawer={setDrawer} navigate={navigate} cartCount={cartCount} savedCount={savedItems.length} region={region}/>
+    {wishlist.error && <p role="alert" className="wishlist-error">{wishlist.error} <button onClick={wishlist.refresh}>Refresh wishlist</button></p>}
     <Activity mode={viewingAccount ? "hidden" : "visible"}>{page}</Activity>
     {viewingAccount && <AccountPage account={account} setAccount={setAccount} savedItems={savedItems}
       cartCount={cartCount} onOpenCart={() => setDrawer("cart")}
-      toggleSaved={toggleSaved} navigate={navigate} addToCart={addToCart} openRegion={() => setDrawer("country")} onSignOut={signOut} onOpenLogin={() => setDrawer("account")}/>}
-    <SiteFooter showNewsletter={viewingAccount || route !== "/pages/community"} navigate={navigate} openRegion={() => setDrawer("country")} region={region}/>
-    <GlobalDrawers account={account} drawer={drawer} setDrawer={setDrawer} navigate={navigate} cart={cart} updateCart={updateCart} savedItems={savedItems} toggleSaved={toggleSaved} onAuthenticated={setAccount} region={region} setRegion={setRegion}/>
+      toggleSaved={toggleSaved} navigate={navigate} addToCart={addToCart} openRegion={() => setDrawer("country")} onClearProfile={clearProfile}/>}
+    <SiteFooter collections={commerce.collections} navigate={navigate} openRegion={() => setDrawer("country")} region={region}/>
+    <GlobalDrawers commerce={commerce} account={account} drawer={drawer} setDrawer={setDrawer} navigate={navigate} cart={cart} updateCart={updateCart} savedItems={savedItems} toggleSaved={toggleSaved} setProfile={setAccount} region={region} setRegion={setRegion}/>
   </div></MarketContext.Provider>;
 }

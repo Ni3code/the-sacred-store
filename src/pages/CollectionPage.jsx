@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, ChevronDown, Crown, Layers, Orbit, Plus } from "lucide-react";
 import { collectionViews, productsForCollection } from "../data/catalog";
 import { Drawer, Icon } from "../design-system/primitives";
 import { ProductCard } from "../components/commerce/ProductCard";
@@ -16,17 +16,52 @@ const matchesFilters = (product, selections) =>
   (!selections.Availability.length || selections.Availability.includes(product.availability));
 
 const sortProducts = (items, sort) => {
-  if (sort === "Newest") return [...items].reverse();
-  if (sort === "Price, low to high") return [...items].sort((a, b) => a.price - b.price);
-  if (sort === "Price, high to low") return [...items].sort((a, b) => b.price - a.price);
-  return items;
+  if (sort === "Newest") return items;
+  const direction = sort === "Price, high to low" ? -1 : 1;
+  return [...items].sort((a, b) => {
+    if (a.price == null || b.price == null) return Number(a.price == null) - Number(b.price == null);
+    return direction * (a.price - b.price);
+  });
 };
 
-export function CollectionPage({ navigate, addToCart, savedIds, toggleSaved, collectionKey = "all", as: Container = "main" }) {
-  const view = collectionViews[collectionKey] || collectionViews.all;
-  const products = useMemo(() => productsForCollection(collectionKey), [collectionKey]);
+const collectionIcons = new Map([
+  ["professions", BriefcaseBusiness],
+  ["zodiac-signs", Orbit],
+  ["chhatrapati-edition", Crown],
+]);
+
+function CollectionLinks({ collections, products, navigate }) {
+  const counts = new Map();
+  for (const { collectionHandle } of products) counts.set(collectionHandle, (counts.get(collectionHandle) || 0) + 1);
+  return <nav className="collection-links" aria-label="Collections">
+    {collections.map(({ handle, title }) => {
+      const Symbol = collectionIcons.get(handle) || Layers;
+      const count = counts.get(handle);
+      const path = "/collections/" + handle;
+      return <a href={path} key={handle} onClick={event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        navigate(path);
+      }}>
+        <Symbol size={26} strokeWidth={1.4} aria-hidden="true"/>
+        <span>{title}<small>{count ? count + (count === 1 ? " Product" : " Products") : "Coming soon"}</small></span>
+        <ArrowUpRight size={20} aria-hidden="true"/>
+      </a>;
+    })}
+  </nav>;
+}
+
+export function CollectionPage({ commerce, navigate, addToCart, savedIds, toggleSaved, collectionKey = "all", as: Container = "main" }) {
+  const { collections, products: catalog, loading, error } = commerce;
+  const directory = collectionKey === "home" && collections.length > 0;
+  const view = directory && !catalog.length ? { title: "Collections" }
+    : (collectionKey === "home" && commerce.home)
+      || (Object.hasOwn(collectionViews, collectionKey) && collectionViews[collectionKey])
+      || collections.find(c => c.handle === collectionKey)
+      || { title: loading || error ? "Collections" : "Collection unavailable" };
+  const products = useMemo(() => productsForCollection(catalog, collectionKey), [collectionKey, catalog]);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sort, setSort] = useState("Featured");
+  const [sort, setSort] = useState("Newest");
   const [openSections, setOpenSections] = useState([]);
   const [appliedFilters, setAppliedFilters] = useState(createEmptyFilters);
   const [draftFilters, setDraftFilters] = useState(createEmptyFilters);
@@ -37,7 +72,7 @@ export function CollectionPage({ navigate, addToCart, savedIds, toggleSaved, col
     Category: [...new Set(products.map((product) => product.category))],
     Colour: [...new Set(products.flatMap((product) => product.variants.map((variant) => variant.name)))],
     Size: [...new Set(products.flatMap((product) => product.availableSizes))],
-    Story: [...new Set(products.map((product) => product.story))],
+    Story: [...new Set(products.map((product) => product.story).filter(Boolean))],
     Availability: [...new Set(products.map((product) => product.availability))],
   }), [products]);
 
@@ -102,31 +137,36 @@ export function CollectionPage({ navigate, addToCart, savedIds, toggleSaved, col
   return <Container className="collection-page">
     <div className="breadcrumbs"><button onClick={() => navigate("/")}>Home</button><span>·</span><span aria-current="page">{view.title}</span></div>
     <section className="collection-intro">
-      <div className="collection-intro__copy"><h1>{view.title}</h1><p>{view.description}</p></div>
+      <div className="collection-intro__copy"><h1>{view.title}</h1>{view.description && <p>{view.description}</p>}</div>
     </section>
-    <div ref={toolbarRef} className={`collection-toolbar ${toolbarStuck ? "collection-toolbar--stuck" : ""}`}>
+    {directory && <CollectionLinks collections={collections} products={catalog} navigate={navigate}/>}
+    {products.length > 0 && <div ref={toolbarRef} className={`collection-toolbar ${toolbarStuck ? "collection-toolbar--stuck" : ""}`}>
       <div className="collection-toolbar__primary">
-        <span className="collection-toolbar__count">{visibleProducts.length} Products</span>
+        <span className="collection-toolbar__count">{visibleProducts.length} {visibleProducts.length === 1 ? "Product" : "Products"}</span>
       </div>
       <button className="filter-button" onClick={openFilters} aria-label={`Filter and sort products${activeFilterCount ? `, ${activeFilterCount} active` : ""}`}>
         <Plus size={15}/><span>Filter & Sort</span>{activeFilterCount > 0 && <span className="filter-button__count">{activeFilterCount}</span>}
       </button>
-    </div>
-    {visibleProducts.length > 0 ? <section className="product-grid product-grid--4">
+    </div>}
+    {!products.length ? !directory && <section className="collection-empty" role="status">
+      <h2>{loading ? "Loading collection…" : error || "No products available in this region yet."}</h2>
+      {error ? <button type="button" onClick={commerce.retry}>Try again</button> :
+        !loading && <button type="button" onClick={() => navigate("/")}>Explore collections</button>}
+    </section> : visibleProducts.length > 0 ? <section className="product-grid product-grid--4">
       {visibleProducts.map((product) => <ProductCard key={product.id} product={product} onNavigate={navigate} onQuickAdd={addToCart} saved={savedIds.includes(product.id)} onToggleSaved={toggleSaved}/>)}
     </section> : <section className="collection-empty" role="status">
-      <h2>{products.length === 0 && collectionKey === "kids" ? "A little something is on its way." : "No products match these filters."}</h2>
-      {products.length === 0 && collectionKey === "kids" ? <><p>Our kids' collection is coming soon.</p><button type="button" onClick={() => navigate("/pages/community")}>Join the community for updates</button></> : <button type="button" onClick={resetAppliedFilters}>Clear filters</button>}
+      <h2>No products match these filters.</h2>
+      <button type="button" onClick={resetAppliedFilters}>Clear filters</button>
     </section>}
     <Drawer open={filtersOpen} title="Filter & Sort" onClose={() => setFiltersOpen(false)}>
       <div className="filter-panel">
         <label className="filter-sort">Sort by
           <span className="filter-sort__control"><select value={sort} onChange={(event) => setSort(event.target.value)}>
-            <option>Featured</option><option>Newest</option><option>Price, low to high</option><option>Price, high to low</option>
+            <option>Newest</option><option>Price, low to high</option><option>Price, high to low</option>
           </select><ChevronDown size={16} aria-hidden="true"/></span>
         </label>
         <div className="filter-sections">
-          {filterSections.map((section) => {
+          {filterSections.filter(section => filterOptions[section].length).map((section) => {
             const expanded = openSections.includes(section);
             return <section className={`filter-section ${expanded ? "is-open" : ""}`} key={section}>
               <button type="button" className="filter-section__trigger" onClick={() => toggleSection(section)} aria-expanded={expanded} aria-controls={`filter-${section.toLowerCase()}`}>

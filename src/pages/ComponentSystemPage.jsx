@@ -2,11 +2,10 @@ import { useState } from "react";
 import { Heart, Search, ShoppingBag } from "lucide-react";
 import { ProductCard } from "../components/commerce/ProductCard";
 import { AccountTabs } from "../components/account/AccountTabs";
-import { products } from "../data/catalog";
 import { Accordion, BlockButton, IconButton, PillButton, StatusBadge, TextField } from "../design-system/primitives";
 import { DesignSystemLayout } from "../design-system/DesignSystemLayout";
 
-export function ComponentSystemPage({ navigate }) {
+export function ComponentSystemPage({ navigate, products }) {
   const [notice, setNotice] = useState("");
   const [activeTab, setActiveTab] = useState("Tracking");
   const addPreview = (product) => setNotice(`${product.name} added to preview cart.`);
@@ -57,7 +56,7 @@ export function ComponentSystemPage({ navigate }) {
     <section className="system-board component-section product-card-specimen">
       <header className="system-board__header"><div><p>Merchandising</p><h2>Product card</h2></div><p>The live 3:4 card used by the storefront, with multiple images, quick add and compact product metadata.</p></header>
       <div className="product-card-specimen__layout">
-        <div className="product-card-specimen__card"><ProductCard product={products[0]} onNavigate={navigate} onQuickAdd={addPreview}/></div>
+        <div className="product-card-specimen__card">{products.length ? <ProductCard product={products[0]} onNavigate={navigate} onQuickAdd={addPreview}/> : "No products available."}</div>
         <div className="product-card-specimen__anatomy">
           <ol><li><span>01</span>3:4 product media</li><li><span>02</span>Multiple-image controls</li><li><span>03</span>Quick add action</li><li><span>04</span>Name, colour count and price</li></ol>
           <aside className="shopify-map"><span>Shopify mapping</span><p><code>card-product.liquid</code> + product media array + product-form quick add. Content stays connected to the product object rather than hard-coded markup.</p></aside>

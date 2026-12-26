@@ -21,7 +21,7 @@ function localNumber(value, dial) {
   return number.startsWith(dial) ? number.slice(dial.length).trimStart() : number;
 }
 
-export function AddressForm({ address, isDefault, save, cancel, checkout = false, canSave = false }) {
+export function AddressForm({ address, isDefault, save, cancel, checkout = false, canSave = false, fixedCountry = false }) {
   const market = useContext(MarketContext);
   const phoneHint = useId();
   const [country, setCountry] = useState(address?.country ?? market.country);
@@ -88,7 +88,7 @@ export function AddressForm({ address, isDefault, save, cancel, checkout = false
     <label>Country or region
       <span className="profile-select">
         <select name="country" autoComplete="country-name" value={country} onChange={event => setCountry(event.target.value)}>
-          {markets.map(market => <option key={market.code} value={market.country}>{market.flag}  {market.country}</option>)}
+          {(fixedCountry ? [market] : markets).map(market => <option key={market.code} value={market.country}>{market.flag}  {market.country}</option>)}
         </select>
         <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true"/>
       </span>
@@ -157,7 +157,7 @@ export function AddressForm({ address, isDefault, save, cancel, checkout = false
       <input type="checkbox" name="makeDefault" disabled={isDefault} defaultChecked={isDefault}/>
       Make this my default address
     </label>
-    <small className="profile-wide">Use sample details for this preview. Signing out resets your addresses.</small>
+    <small className="profile-wide">Your addresses are saved in this browser only.</small>
     <div className="profile-actions profile-wide">
       <button className="block-button">{address ? "Save changes" : "Add address"}</button>
       <button type="button" className="profile-link" onClick={cancel}>Cancel</button>

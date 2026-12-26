@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Check, Copy, House, MapPin, MessageCircle, PackageCheck, ReceiptText, Route, Truck, X } from "lucide-react";
+import { ArrowUpRight, Check, Copy, MessageCircle, PackageCheck, ReceiptText, Truck, X } from "lucide-react";
 import { formatPrice } from "../../data/catalog";
 import { whatsappLink } from "../../data/orders";
 import { whatsappNumber } from "../../data/contact";
@@ -46,15 +46,10 @@ export function DeliveryPartner({ shipment }) {
 }
 
 function Timeline({ order }) {
-  const delivered = order.status === "Delivered";
   const steps = [
-    { label: "Order placed", date: order.date.slice(0, 6), done: true },
-    { label: "Dispatched", date: order.dispatched, done: true },
-    ...(!delivered ? [
-      { label: "In transit", date: order.inTransit, current: true, icon: Truck, note: "Your parcel is on its way to " + order.address.city + "." },
-      { label: "Out for delivery", icon: Route },
-    ] : []),
-    { label: delivered ? "Delivered" : "Expected delivery", date: order.delivery.slice(0, 6), done: delivered, current: delivered, icon: House },
+    { label:"Payment confirmed", date:order.date, done:true },
+    { label:order.status, current:true, icon:Truck,
+      note:order.shipment ? "Check the courier’s tracking page for delivery updates." : "Tracking will appear when your parcel ships." },
   ];
   return <ol className="order-steps" aria-label="Delivery progress">
     {steps.map(step => {
@@ -74,18 +69,18 @@ function Timeline({ order }) {
 }
 
 function Receipt({ order }) {
-  const { address, total, shipping } = order;
+  const { total, shipping, currency, items } = order;
   return <div className="order-receipt">
-    <section>
-      <h3><MapPin size={18} aria-hidden="true"/>Delivery address</h3>
-      <address>{address.name}<br/>{address.street}<br/>{address.city}, {address.state} {address.postal}, {address.country}</address>
-    </section>
     <section>
       <h3><ReceiptText size={18} aria-hidden="true"/>Order summary</h3>
       <dl>
-        <div><dt>Subtotal</dt><dd>{formatPrice(total - shipping, "USD")}</dd></div>
-        <div><dt>Shipping</dt><dd>{shipping ? formatPrice(shipping, "USD") : "Free"}</dd></div>
-        <div><dt>Order total (USD)</dt><dd>{formatPrice(total, "USD")}</dd></div>
+        {items.map((item, index) => <div key={index}>
+          <dt>{item.name}<small>{item.color} · {item.size} · Qty {item.qty}</small></dt>
+          <dd>{formatPrice(item.qty * item.unit / 100, currency)}</dd>
+        </div>)}
+        <div><dt>Subtotal</dt><dd>{formatPrice(total - shipping, currency)}</dd></div>
+        <div><dt>Shipping</dt><dd>{shipping ? formatPrice(shipping, currency) : "Free"}</dd></div>
+        <div><dt>Order total ({currency})</dt><dd>{formatPrice(total, currency)}</dd></div>
       </dl>
     </section>
   </div>;
@@ -94,8 +89,7 @@ function Receipt({ order }) {
 export function OrderDialog({ order, tracking, close }) {
   const ref = useRef(null);
   const [activeTab, setActiveTab] = useState(tracking ? "Tracking" : "Order details");
-  const delivered = order.status === "Delivered";
-  const StatusIcon = delivered ? PackageCheck : Truck;
+  const StatusIcon = order.shipment ? Truck : PackageCheck;
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
@@ -107,19 +101,19 @@ export function OrderDialog({ order, tracking, close }) {
     <header>
       <div>
         <h2 id="receipt-title" tabIndex={-1}>Order {order.number}</h2>
-        <small>Placed {order.date} · Sample order</small>
+        <small>Placed {order.date}</small>
       </div>
       <button type="button" className="profile-link" aria-label="Close order" onClick={close}><X size={20}/></button>
     </header>
     <div className="order-summary">
-      <img src={order.image} alt=""/>
+      {order.image && <img src={order.image} alt=""/>}
       <div>
-        <h3 className={delivered ? "is-delivered" : ""}>
+        <h3>
           <StatusIcon size={20} aria-hidden="true"/>
-          {delivered ? "Delivered " : "Arrives "}{order.delivery}
+          {order.status}
         </h3>
         <p>{order.name}</p>
-        <small>{order.variant} · Qty 1</small>
+        <small>{order.variant} · Qty {order.qty}</small>
       </div>
     </div>
     <AccountTabs active={activeTab} onSelect={setActiveTab}/>

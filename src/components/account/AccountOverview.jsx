@@ -1,7 +1,6 @@
 import { useContext } from "react";
 import { ArrowLeft, Bookmark, ChevronRight, LayoutGrid, MapPin, Package, Settings, ShoppingBag, UserRound } from "lucide-react";
 import { MarketContext } from "../commerce/MarketPrice";
-import { demoOrders } from "../../data/accountPreview";
 
 const accountDestinations = [
   ["Orders", Package],
@@ -34,11 +33,10 @@ export function AccountBreadcrumbs({ section, onBack }) {
   </div>;
 }
 
-export function AccountOverview({ cartCount, savedCount, addressCount, onSelect, onOpenCart }) {
+export function AccountOverview({ history, cartCount, savedCount, addressCount, onSelect, onOpenCart }) {
   const market = useContext(MarketContext);
-  const inTransit = demoOrders.filter(order => order.status === "In transit").length;
   const summaries = {
-    Orders: inTransit ? inTransit + " in transit" : "View order history",
+    Orders: history.orders?.length === 0 ? "No orders yet" : "View order history",
     Cart: items(cartCount),
     Wishlist: items(savedCount),
     "Account details": "Edit your profile",
