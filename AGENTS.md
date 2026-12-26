@@ -193,3 +193,4 @@ These decisions supersede conflicting earlier colour and collection-opening rule
 - Keep in-stock and sold-out T-shirts together by default. Fade only the sold-out colour's listing photos. Keep labels, names, prices and controls legible and the detail gallery at full opacity. Never invent stock or regional prices.
 - Keep Kids in the main menu. Show “Coming soon” on the Kids page and menu feature until the first children’s designs are published.
 - Use published Medusa product images for the desktop menu feature and mobile drawer. Prefer different in-stock designs for each audience and never use reference brand photos as a fallback.
+- Keep the homepage collection cards compact. Place a square catalog thumbnail beside the name and count with a small trailing arrow. Use three columns on desktop and short stacked rows on phones.

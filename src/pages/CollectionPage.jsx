@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, BriefcaseBusiness, ChevronDown, Crown, Layers, Orbit, Plus } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Layers, Plus } from "lucide-react";
 import { collectionViews, productsForCollection } from "../data/catalog";
 import { Drawer, Icon } from "../design-system/primitives";
 import { ProductCard } from "../components/commerce/ProductCard";
@@ -26,28 +26,23 @@ const sortProducts = (items, sort) => {
   });
 };
 
-const collectionIcons = new Map([
-  ["professions", BriefcaseBusiness],
-  ["zodiac-signs", Orbit],
-  ["chhatrapati-edition", Crown],
-]);
-
 function CollectionLinks({ collections, products, navigate }) {
-  const counts = new Map();
-  for (const { collectionHandle } of products) counts.set(collectionHandle, (counts.get(collectionHandle) || 0) + 1);
   return <nav className="collection-links" aria-label="Collections">
     {collections.map(({ handle, title }) => {
-      const Symbol = collectionIcons.get(handle) || Layers;
-      const count = counts.get(handle);
+      const designs = productsForCollection(products, handle);
+      const count = designs.length;
+      const cover = designs.find(product => product.availability === "In stock") ?? designs[0];
       const path = "/collections/" + handle;
       return <a href={path} key={handle} onClick={event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         navigate(path);
       }}>
-        <Symbol size={26} strokeWidth={1.4} aria-hidden="true"/>
+        <span className="collection-links__cover">
+          {cover ? <img src={cover.image} alt=""/> : <Layers size={20} aria-hidden="true"/>}
+        </span>
         <span>{title}<small>{count ? count + (count === 1 ? " Product" : " Products") : "Coming soon"}</small></span>
-        <ArrowUpRight size={20} aria-hidden="true"/>
+        <ArrowUpRight size={17} strokeWidth={1.6} aria-hidden="true"/>
       </a>;
     })}
   </nav>;
